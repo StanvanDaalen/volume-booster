@@ -53,7 +53,8 @@
     const all = await chrome.storage.sync.get(null);
     const legacy = all[LEGACY_KEY];
     const cfg = all.cfg || legacy || {};
-    const sites = { ...(all.cfg ? {} : legacy?.sites || {}) };
+    // Oude sites tellen mee zolang "vb" nog bestaat; nieuwe site-sleutels gaan voor.
+    const sites = { ...(legacy?.sites || {}) };
     for (const [k, v] of Object.entries(all)) {
       if (k.startsWith(SITE_PREFIX)) sites[k.slice(SITE_PREFIX.length)] = v;
     }
@@ -74,7 +75,11 @@
     for (const [host, s] of Object.entries(legacy.sites || {})) {
       if (!all[SITE_PREFIX + host]) out[SITE_PREFIX + host] = s;
     }
-    await chrome.storage.sync.set(out);
+    if (Object.keys(out).length) await chrome.storage.sync.set(out);
+    // Pas weggooien als echt alles in de nieuwe opslag staat.
+    const check = await chrome.storage.sync.get(null);
+    const complete = !!check.cfg && Object.keys(legacy.sites || {}).every((h) => check[SITE_PREFIX + h]);
+    if (!complete) return false;
     await chrome.storage.sync.remove(LEGACY_KEY);
     return true;
   }
