@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Mijn Volume Booster",
-  "version": "1.0.0",
-  "description": "Volume boost tot 600% met instellingen per website (bas, stem, limiter).",
+  "version": "1.1.0",
+  "description": "Volume boost tot 600% met instellingen per website (bas, stem, nachtmodus, limiter).",
   "permissions": ["storage", "tabs"],
   "host_permissions": ["<all_urls>"],
   "background": {

@@ -12,6 +12,12 @@
     #disabled-note { display: none; }
     body.off #controls { opacity: .45; }
     body.off #disabled-note { display: block; }
+    .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 4px; }
+    .seg button { padding: 5px 0; }
+    #status { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; }
+    #status .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex: none; background: var(--muted); }
+    #status.ok .dot { background: #2fb344; }
+    #status.warn .dot { background: #f2b01e; }
   </style>
 </head>
 <body>
@@ -26,6 +32,8 @@
   </div>
 
   <div class="card muted" id="unsupported" hidden>Op deze pagina kan de extensie niet werken (bijv. chrome:// of de Web Store).</div>
+
+  <div class="card" id="status" hidden><span class="dot"></span><span id="status-text"></span></div>
 
   <div id="controls">
     <div class="card">
@@ -49,6 +57,12 @@
       <input type="range" id="bass" min="-10" max="15" step="1">
       <div class="slider-label"><span>Stem / dialoog</span><span class="muted" id="voice-text"></span></div>
       <input type="range" id="voice" min="0" max="12" step="1">
+      <div class="slider-label" title="Maakt zachte dialoog luider en harde explosies zachter"><span>Nachtmodus</span><span class="muted">zacht ↑ · hard ↓</span></div>
+      <div class="seg" id="night">
+        <button data-n="0">Uit</button>
+        <button data-n="1">Licht</button>
+        <button data-n="2">Sterk</button>
+      </div>
       <label class="row" style="margin-top:8px">
         <input type="checkbox" id="limiter"> Limiter (voorkomt kraken bij hoog volume)
       </label>

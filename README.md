@@ -5,12 +5,19 @@ Chrome-extensie met volume tot 600% en automatisch toegepaste instellingen per w
 ## Functies
 
 - Volume van 0 tot 600%, met snelknoppen voor 100/150/200/300/400%.
-- Basregeling (-10 tot +15 dB), stem/dialoog (+0 tot +12 dB) en een inschakelbare compressor/limiter.
+- Basregeling (-10 tot +15 dB), stem/dialoog (+0 tot +12 dB) en een inschakelbare limiter.
+- **Nachtmodus** (uit/licht/sterk): compressie die zachte dialoog luider en harde scènes zachter maakt. Handig bij films met een groot verschil tussen zacht en hard, zoals op Disney+.
+- **Status in het pop-upje**: laat zien hoeveel video/audio op de pagina gevonden en versterkt is, wat is overgeslagen (en waarom), en of je eerst in de pagina moet klikken.
 - Per website aan/uit en eigen geluidsinstellingen.
 - Modus voor alleen gekozen websites of alle websites met standaardinstellingen en uitzonderingen.
 - Beheer van opgeslagen websites via de instellingenpagina.
 - Volumebadge en sneltoetsen: Alt+Shift+Omhoog/Omlaag (25 procentpunten) en Alt+Shift+M (aan/uit).
-- Instellingen via Chrome storage.sync. Bij eerste installatie staat disneyplus.com aan met 250% volume en +4 dB stem.
+- Instellingen via Chrome storage.sync, met een eigen opslagsleutel per website (geen limiet van 8 KB voor alle sites samen). Bij eerste installatie staat disneyplus.com aan met 250% volume, +4 dB stem en nachtmodus licht.
+
+## Wijzigingen
+
+- **1.1.0** – nachtmodus, status in het pop-upje, opslag per website (met automatische migratie).
+- **1.0.0** – eerste versie.
 
 ## Installeren
 
@@ -23,11 +30,11 @@ Bewaar de map zolang de extensie is geïnstalleerd. Na een code-update klik je o
 
 ## Werking en beperkingen
 
-De extensie verwerkt HTML-audio/video via de Web Audio API. Er wordt geen tabbladopname gebruikt. Daardoor zijn automatisch toegepaste site-instellingen mogelijk, maar niet iedere mediabron kan worden versterkt. Herkende cross-origin bronnen zonder CORS worden overgeslagen; een reeds aangesloten element dat later een andere bron krijgt wordt niet opnieuw gecontroleerd. De volumebadge toont het ingestelde percentage, niet of audio daadwerkelijk wordt verwerkt.
+De extensie verwerkt HTML-audio/video via de Web Audio API. Er wordt geen tabbladopname gebruikt. Daardoor zijn automatisch toegepaste site-instellingen mogelijk, maar niet iedere mediabron kan worden versterkt. Herkende cross-origin bronnen zonder CORS worden overgeslagen; een reeds aangesloten element dat later een andere bron krijgt wordt niet opnieuw gecontroleerd. De volumebadge toont het ingestelde percentage; of audio echt wordt verwerkt zie je in de status in het pop-upje.
 
-Instellingen gelden per hostname; `www.` wordt genegeerd. Andere subdomeinen zijn aparte websites. De limiter vermindert pieken, maar garandeert geen vervormingsvrij geluid. Bij 100% en zonder bas-/stemaanpassing wordt een nieuw media-element niet aangesloten, ook als de limiter aanstaat.
+Instellingen gelden per hostname; `www.` wordt genegeerd. Andere subdomeinen zijn aparte websites. De limiter vermindert pieken, maar garandeert geen vervormingsvrij geluid. Bij 100% en zonder bas-, stem- of nachtmodusaanpassing wordt een nieuw media-element niet aangesloten, ook als de limiter aanstaat.
 
-Export/import, een overzicht van spelende tabbladen en een handmatige tab-capture-fallback zijn niet inbegrepen. Alle site-instellingen staan in één storage.sync-item; de opslaglimieten van Chrome gelden. Gelijktijdige wijzigingen vanuit meerdere vensters kunnen elkaar overschrijven.
+Export/import, een overzicht van spelende tabbladen en een handmatige tab-capture-fallback zijn niet inbegrepen. Elke site heeft een eigen storage.sync-item (Chrome staat maximaal 512 items toe). Instellingen uit versie 1.0 worden bij de update automatisch omgezet.
 
 ## Privacy en rechten
 
@@ -35,4 +42,4 @@ De extensie bevat geen analytics of externe serververbinding. `storage` bewaart 
 
 ## Controle
 
-De JavaScript-bestanden zijn met `node --check` gecontroleerd. De gebruiker heeft gemeld dat de extensie werkt. Er is geen volledige compatibiliteitstest van alle websites, browsers of mediabronnen uitgevoerd.
+De JavaScript-bestanden zijn met `node --check` gecontroleerd. De opslaglogica (inclusief migratie vanaf 1.0) is met een nagebootste storage getest en de audio-engine in een browserpagina met een testgeluid. De gebruiker heeft gemeld dat versie 1.0 werkt. Er is geen volledige compatibiliteitstest van alle websites, browsers of mediabronnen uitgevoerd.

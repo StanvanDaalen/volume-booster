@@ -7,8 +7,9 @@ function flashSaved() {
   flashSaved.t = setTimeout(() => $("saved").classList.remove("show"), 1200);
 }
 
-async function commit() {
-  await VB.save(state);
+// Elke wijziging schrijft alleen het stukje dat veranderde (modus/standaard of één site).
+async function saved(promise) {
+  await promise;
   flashSaved();
 }
 
@@ -38,6 +39,14 @@ function checkbox(checked, onChange) {
   return i;
 }
 
+function nightSelect(value, onChange) {
+  const sel = document.createElement("select");
+  [["0", "Uit"], ["1", "Licht"], ["2", "Sterk"]].forEach(([v, label]) => sel.add(new Option(label, v)));
+  sel.value = String(value || 0);
+  sel.addEventListener("change", () => onChange(+sel.value));
+  return sel;
+}
+
 function renderSites() {
   const tbody = $("sites");
   tbody.textContent = "";
@@ -45,20 +54,28 @@ function renderSites() {
   $("empty").hidden = hosts.length > 0;
   for (const host of hosts) {
     const s = { ...state.defaults, ...state.sites[host] };
-    const upd = (patch) => { state.sites[host] = { ...s, ...state.sites[host], ...patch }; commit(); };
+    const upd = (patch) => {
+      state.sites[host] = { ...s, ...state.sites[host], ...patch };
+      saved(VB.saveSite(host, state.sites[host]));
+    };
     const tr = document.createElement("tr");
     const name = document.createElement("span");
     name.textContent = host;
     const del = document.createElement("button");
     del.className = "danger";
     del.textContent = "Wissen";
-    del.addEventListener("click", () => { delete state.sites[host]; commit(); renderSites(); });
+    del.addEventListener("click", () => {
+      delete state.sites[host];
+      saved(VB.removeSite(host));
+      renderSites();
+    });
     tr.append(
       cell(name),
       cell(checkbox(s.enabled !== false, (v) => upd({ enabled: v }))),
       cell(numInput(s.volume, 0, 600, 5, (v) => upd({ volume: v }))),
       cell(numInput(s.bass, -10, 15, 1, (v) => upd({ bass: v }))),
       cell(numInput(s.voice, 0, 12, 1, (v) => upd({ voice: v }))),
+      cell(nightSelect(s.night, (v) => upd({ night: v }))),
       cell(checkbox(s.limiter !== false, (v) => upd({ limiter: v }))),
       cell(del),
     );
@@ -71,6 +88,7 @@ function renderAll() {
   $("d-volume").value = state.defaults.volume;
   $("d-bass").value = state.defaults.bass;
   $("d-voice").value = state.defaults.voice;
+  $("d-night").value = String(state.defaults.night || 0);
   $("d-limiter").checked = state.defaults.limiter;
   renderSites();
 }
@@ -79,19 +97,22 @@ async function init() {
   state = await VB.load();
   renderAll();
 
+  const saveConfig = () => saved(VB.saveConfig(state));
+
   document.querySelectorAll('input[name="mode"]').forEach((r) =>
-    r.addEventListener("change", () => { state.mode = r.value; commit(); }));
+    r.addEventListener("change", () => { state.mode = r.value; saveConfig(); }));
 
   const defaultField = (id, key, lo, hi) =>
     $(id).addEventListener("change", (e) => {
       e.target.value = clamp(e.target.value, lo, hi);
       state.defaults[key] = +e.target.value;
-      commit();
+      saveConfig();
     });
   defaultField("d-volume", "volume", 0, 600);
   defaultField("d-bass", "bass", -10, 15);
   defaultField("d-voice", "voice", 0, 12);
-  $("d-limiter").addEventListener("change", (e) => { state.defaults.limiter = e.target.checked; commit(); });
+  defaultField("d-night", "night", 0, 2);
+  $("d-limiter").addEventListener("change", (e) => { state.defaults.limiter = e.target.checked; saveConfig(); });
 
   $("add-form").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -100,9 +121,11 @@ async function init() {
     if (!/^[a-z]+:\/\//i.test(raw)) raw = "https://" + raw;
     const host = VB.hostFromUrl(raw);
     if (!host) return;
-    if (!state.sites[host]) state.sites[host] = { ...state.defaults, enabled: true };
+    if (!state.sites[host]) {
+      state.sites[host] = { ...state.defaults, enabled: true };
+      saved(VB.saveSite(host, state.sites[host]));
+    }
     $("add-host").value = "";
-    commit();
     renderSites();
   });
 
@@ -110,8 +133,9 @@ async function init() {
 
   // Wijzigingen vanuit het pop-upje of sneltoetsen direct tonen.
   chrome.storage.onChanged.addListener(async (changes, area) => {
-    if (area !== "sync" || !changes.vb) return;
-    if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+    if (area !== "sync" || !VB.isSettingsChange(changes)) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === "INPUT" || tag === "SELECT") return;
     state = await VB.load();
     renderAll();
   });

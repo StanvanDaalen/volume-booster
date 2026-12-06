@@ -1,5 +1,6 @@
 // Draait in de geïsoleerde wereld van de pagina: leest de instellingen voor
 // deze site en geeft ze door aan engine.js (die in de pagina zelf draait).
+// Andersom stuurt hij de status van engine.js door naar de achtergrond.
 (() => {
   if (window.__vbBridge) return;
   window.__vbBridge = true;
@@ -20,7 +21,9 @@
     if (!host) return;
     try {
       const s = VB.effective(await VB.load(), host);
-      last = JSON.stringify({ enabled: s.enabled, volume: s.volume, bass: s.bass, voice: s.voice, limiter: s.limiter });
+      last = JSON.stringify({
+        enabled: s.enabled, volume: s.volume, bass: s.bass, voice: s.voice, night: s.night, limiter: s.limiter,
+      });
       document.dispatchEvent(new CustomEvent("vb-settings", { detail: last }));
     } catch {
       // Extensie herladen terwijl de pagina openstond: negeren.
@@ -33,8 +36,22 @@
     else push();
   });
 
+  document.addEventListener("vb-status", (e) => {
+    let status;
+    try {
+      status = JSON.parse(e.detail);
+    } catch {
+      return;
+    }
+    try {
+      chrome.runtime.sendMessage({ type: "vb-status", status }).catch(() => {});
+    } catch {
+      // Extensie herladen: negeren.
+    }
+  });
+
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "sync" && changes.vb) push();
+    if (area === "sync" && VB.isSettingsChange(changes)) push();
   });
 
   push();

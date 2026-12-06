@@ -51,6 +51,7 @@
       <label>Volume (%) <input type="number" id="d-volume" min="0" max="600" step="5"></label>
       <label>Bas (dB) <input type="number" id="d-bass" min="-10" max="15"></label>
       <label>Stem (dB) <input type="number" id="d-voice" min="0" max="12"></label>
+      <label>Nachtmodus <select id="d-night"><option value="0">Uit</option><option value="1">Licht</option><option value="2">Sterk</option></select></label>
       <label class="row"><input type="checkbox" id="d-limiter"> Limiter</label>
     </div>
   </section>
@@ -59,7 +60,7 @@
     <h2>Instellingen per site</h2>
     <div class="wrap">
       <table>
-        <thead><tr><th>Site</th><th>Aan</th><th>Volume %</th><th>Bas</th><th>Stem</th><th>Limiter</th><th></th></tr></thead>
+        <thead><tr><th>Site</th><th>Aan</th><th>Volume %</th><th>Bas</th><th>Stem</th><th>Nacht</th><th>Limiter</th><th></th></tr></thead>
         <tbody id="sites"></tbody>
       </table>
     </div>
