@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { width: 320px; padding: 12px; display: grid; gap: 10px; }
+    .big { font-size: 34px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .presets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    .presets button { padding: 5px 0; }
+    .slider-label { display: flex; justify-content: space-between; margin-top: 8px; }
+    #disabled-note { display: none; }
+    body.off #controls { opacity: .45; }
+    body.off #disabled-note { display: block; }
+  </style>
+</head>
+<body>
+  <div class="row between">
+    <div>
+      <h1 id="host">…</h1>
+      <div class="muted" id="source"></div>
+    </div>
+    <label class="switch" title="Booster aan/uit op deze site">
+      <input type="checkbox" id="enabled"><span></span>
+    </label>
+  </div>
+
+  <div class="card muted" id="unsupported" hidden>Op deze pagina kan de extensie niet werken (bijv. chrome:// of de Web Store).</div>
+
+  <div id="controls">
+    <div class="card">
+      <div class="row between">
+        <div class="big"><span id="vol-text">100</span>%</div>
+        <input type="number" id="vol-num" min="0" max="600" step="5">
+      </div>
+      <input type="range" id="vol" min="0" max="600" step="5">
+      <div class="presets">
+        <button data-v="100">100</button>
+        <button data-v="150">150</button>
+        <button data-v="200">200</button>
+        <button data-v="300">300</button>
+        <button data-v="400">400</button>
+      </div>
+      <div class="muted" id="disabled-note" style="margin-top:8px">Booster staat uit op deze site — zet de schakelaar aan.</div>
+    </div>
+
+    <div class="card">
+      <div class="slider-label"><span>Bas</span><span class="muted" id="bass-text"></span></div>
+      <input type="range" id="bass" min="-10" max="15" step="1">
+      <div class="slider-label"><span>Stem / dialoog</span><span class="muted" id="voice-text"></span></div>
+      <input type="range" id="voice" min="0" max="12" step="1">
+      <label class="row" style="margin-top:8px">
+        <input type="checkbox" id="limiter"> Limiter (voorkomt kraken bij hoog volume)
+      </label>
+    </div>
+  </div>
+
+  <div class="row between">
+    <button class="link" id="reset">Site-instellingen wissen</button>
+    <button class="link" id="options">Alle sites &amp; modus →</button>
+  </div>
+
+  <script src="settings.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

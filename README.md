@@ -36,4 +36,3 @@ De extensie bevat geen analytics of externe serververbinding. `storage` bewaart 
 ## Controle
 
 De JavaScript-bestanden zijn met `node --check` gecontroleerd. De gebruiker heeft gemeld dat de extensie werkt. Er is geen volledige compatibiliteitstest van alle websites, browsers of mediabronnen uitgevoerd.
-

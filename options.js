@@ -1,0 +1,120 @@
+const $ = (id) => document.getElementById(id);
+let state;
+
+function flashSaved() {
+  $("saved").classList.add("show");
+  clearTimeout(flashSaved.t);
+  flashSaved.t = setTimeout(() => $("saved").classList.remove("show"), 1200);
+}
+
+async function commit() {
+  await VB.save(state);
+  flashSaved();
+}
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
+
+function cell(child) {
+  const td = document.createElement("td");
+  td.append(child);
+  return td;
+}
+
+function numInput(value, min, max, step, onChange) {
+  const i = document.createElement("input");
+  Object.assign(i, { type: "number", value, min, max, step });
+  i.addEventListener("change", () => {
+    i.value = clamp(i.value, min, max);
+    onChange(+i.value);
+  });
+  return i;
+}
+
+function checkbox(checked, onChange) {
+  const i = document.createElement("input");
+  i.type = "checkbox";
+  i.checked = checked;
+  i.addEventListener("change", () => onChange(i.checked));
+  return i;
+}
+
+function renderSites() {
+  const tbody = $("sites");
+  tbody.textContent = "";
+  const hosts = Object.keys(state.sites).sort();
+  $("empty").hidden = hosts.length > 0;
+  for (const host of hosts) {
+    const s = { ...state.defaults, ...state.sites[host] };
+    const upd = (patch) => { state.sites[host] = { ...s, ...state.sites[host], ...patch }; commit(); };
+    const tr = document.createElement("tr");
+    const name = document.createElement("span");
+    name.textContent = host;
+    const del = document.createElement("button");
+    del.className = "danger";
+    del.textContent = "Wissen";
+    del.addEventListener("click", () => { delete state.sites[host]; commit(); renderSites(); });
+    tr.append(
+      cell(name),
+      cell(checkbox(s.enabled !== false, (v) => upd({ enabled: v }))),
+      cell(numInput(s.volume, 0, 600, 5, (v) => upd({ volume: v }))),
+      cell(numInput(s.bass, -10, 15, 1, (v) => upd({ bass: v }))),
+      cell(numInput(s.voice, 0, 12, 1, (v) => upd({ voice: v }))),
+      cell(checkbox(s.limiter !== false, (v) => upd({ limiter: v }))),
+      cell(del),
+    );
+    tbody.append(tr);
+  }
+}
+
+function renderAll() {
+  document.querySelector(`input[name="mode"][value="${state.mode}"]`).checked = true;
+  $("d-volume").value = state.defaults.volume;
+  $("d-bass").value = state.defaults.bass;
+  $("d-voice").value = state.defaults.voice;
+  $("d-limiter").checked = state.defaults.limiter;
+  renderSites();
+}
+
+async function init() {
+  state = await VB.load();
+  renderAll();
+
+  document.querySelectorAll('input[name="mode"]').forEach((r) =>
+    r.addEventListener("change", () => { state.mode = r.value; commit(); }));
+
+  const defaultField = (id, key, lo, hi) =>
+    $(id).addEventListener("change", (e) => {
+      e.target.value = clamp(e.target.value, lo, hi);
+      state.defaults[key] = +e.target.value;
+      commit();
+    });
+  defaultField("d-volume", "volume", 0, 600);
+  defaultField("d-bass", "bass", -10, 15);
+  defaultField("d-voice", "voice", 0, 12);
+  $("d-limiter").addEventListener("change", (e) => { state.defaults.limiter = e.target.checked; commit(); });
+
+  $("add-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    let raw = $("add-host").value.trim();
+    if (!raw) return;
+    if (!/^[a-z]+:\/\//i.test(raw)) raw = "https://" + raw;
+    const host = VB.hostFromUrl(raw);
+    if (!host) return;
+    if (!state.sites[host]) state.sites[host] = { ...state.defaults, enabled: true };
+    $("add-host").value = "";
+    commit();
+    renderSites();
+  });
+
+  $("shortcuts").addEventListener("click", () => chrome.tabs.create({ url: "chrome://extensions/shortcuts" }));
+
+  // Wijzigingen vanuit het pop-upje of sneltoetsen direct tonen.
+  chrome.storage.onChanged.addListener(async (changes, area) => {
+    if (area !== "sync" || !changes.vb) return;
+    if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+    state = await VB.load();
+    renderAll();
+  });
+}
+
+init();
