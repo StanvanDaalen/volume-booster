@@ -84,6 +84,12 @@ function clearStatus(tabId) {
 }
 
 chrome.runtime.onMessage.addListener((msg, sender) => {
+  // Pop-up geopend: status van deze tab vers opvragen bij alle frames.
+  if (msg?.type === "vb-refresh-status" && Number.isInteger(msg.tabId)) {
+    serial(() => chrome.storage.session.remove("status:" + msg.tabId)).then(() =>
+      chrome.tabs.sendMessage(msg.tabId, { type: "vb-ping" }).catch(() => {}));
+    return;
+  }
   if (msg?.type !== "vb-status" || !sender.tab) return;
   const key = "status:" + sender.tab.id;
   serial(async () => {

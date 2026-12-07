@@ -31,10 +31,24 @@ button {
   padding: 6px 10px; font: inherit; cursor: pointer;
 }
 button:hover { border-color: #3a3a3a; background: #262626; }
-button.active, button.active:hover { background: var(--accent); border-color: var(--accent); color: #140b04; font-weight: 600; }
+button.active, button.active:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-ink, #140b04); font-weight: 600; }
 button.danger { background: #3a1a1a; border-color: #5a2626; }
 button.danger:hover { background: #4a2020; }
-input[type="range"] { width: 100%; accent-color: var(--accent); margin: 6px 0 2px; }
+/* Schuif: grijze baan (#4D4D4D, zoals het balkje op de dials), gevuld deel in de accentkleur. */
+input[type="range"] {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 18px; margin: 6px 0 2px;
+  background: transparent; cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 3px;
+  background: linear-gradient(to right, var(--accent) var(--p, 0%), var(--track) var(--p, 0%));
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -5px;
+  border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 3px rgba(0, 0, 0, .5);
+}
+input[type="range"]:focus-visible { outline: none; }
+input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--accent); }
 input[type="number"], input[type="text"], select {
   background: var(--bg); color: var(--text); border: 1px solid var(--line);
   border-radius: 8px; padding: 5px 8px; font: inherit;

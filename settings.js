@@ -159,10 +159,13 @@
   }
 
   // Favicon via Chrome's eigen cache (permissie "favicon"); werkt voor sites die je al eens bezocht.
-  function faviconUrl(host, size = 32) {
-    if (!host || host === "lokale-bestanden" || typeof chrome === "undefined" || !chrome.runtime?.getURL) return "";
+  // Geef bij voorkeur het echte paginadres (of de opgeslagen origin): Chrome bewaart favicons per
+  // adres, en youtube.com is voor Chrome iets anders dan www.youtube.com.
+  function faviconUrl(hostOrUrl, size = 32) {
+    if (!hostOrUrl || hostOrUrl === "lokale-bestanden" || typeof chrome === "undefined" || !chrome.runtime?.getURL) return "";
+    const page = hostOrUrl.includes("://") ? hostOrUrl : "https://" + hostOrUrl + "/";
     const u = new URL(chrome.runtime.getURL("/_favicon/"));
-    u.searchParams.set("pageUrl", "https://" + host + "/");
+    u.searchParams.set("pageUrl", page);
     u.searchParams.set("size", String(size));
     return u.toString();
   }

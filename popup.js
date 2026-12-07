@@ -1,7 +1,53 @@
 const $ = (id) => document.getElementById(id);
 let host = "";
 let tabId = null;
+let origin = ""; // bijv. https://www.youtube.com, voor het favicon op de instellingenpagina
 let current = null; // effectieve instellingen van deze site
+
+// ---- Accentkleur per website -------------------------------------------------
+// Merkkleur van bekende sites, anders de kleur van het favicon. Te donkere kleuren
+// worden lichter gemaakt zodat ze op de zwarte achtergrond goed zichtbaar blijven.
+function luminance([r, g, b]) {
+  const f = (c) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+}
+function setAccent(rgb) {
+  if (!rgb) return;
+  let [r, g, b] = rgb;
+  for (let i = 0; i < 10 && luminance([r, g, b]) < 0.12; i++) {
+    r += (255 - r) * 0.15; g += (255 - g) * 0.15; b += (255 - b) * 0.15;
+  }
+  [r, g, b] = [r, g, b].map(Math.round);
+  const root = document.documentElement.style;
+  root.setProperty("--accent", `rgb(${r}, ${g}, ${b})`);
+  root.setProperty("--accent-ink", luminance([r, g, b]) > 0.4 ? "#111111" : "#ffffff");
+}
+function hexRgb(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+// Meest kleurrijke, veelvoorkomende kleur van een (klein) plaatje.
+function imageColor(img) {
+  try {
+    const c = document.createElement("canvas");
+    c.width = c.height = 16;
+    const g = c.getContext("2d");
+    g.drawImage(img, 0, 0, 16, 16);
+    const d = g.getImageData(0, 0, 16, 16).data;
+    let best = null, bestScore = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 200) continue;
+      const px = [d[i], d[i + 1], d[i + 2]];
+      const score = (Math.max(...px) - Math.min(...px)) * (Math.max(...px) / 255);
+      if (score > bestScore) { bestScore = score; best = px; }
+    }
+    return bestScore > 60 ? best : null;
+  } catch {
+    return null; // plaatje van een ander domein: niet uit te lezen
+  }
+}
 
 // ---- Kop: klein logo + naam ---------------------------------------------------
 // Volgorde: het echte (gekleurde) favicon uit Chrome's cache, dat van het tabblad,
@@ -9,9 +55,10 @@ let current = null; // effectieve instellingen van deze site
 function renderHeader(tab) {
   const info = VB.siteInfo(host);
   $("name").textContent = info.name;
+  setAccent(hexRgb(info.color));
   const logo = $("logo");
   logo.textContent = info.name.charAt(0).toUpperCase();
-  const sources = [VB.faviconUrl(host, 32), tab?.favIconUrl, info.logo].filter((u) => u && !u.startsWith("chrome://"));
+  const sources = [VB.faviconUrl(tab?.url, 32), tab?.favIconUrl, info.logo].filter((u) => u && !u.startsWith("chrome://"));
   const tryNext = () => {
     const src = sources.shift();
     if (!src) return;
@@ -20,11 +67,18 @@ function renderHeader(tab) {
     img.onload = () => {
       logo.textContent = "";
       logo.append(img);
+      if (!info.color) setAccent(imageColor(img));
     };
     img.onerror = tryNext;
     img.src = src;
   };
   tryNext();
+}
+
+// Gevuld deel van een schuif bijwerken (CSS-variabele --p).
+function fill(r) {
+  const p = ((+r.value - +r.min) / (+r.max - +r.min)) * 100;
+  r.style.setProperty("--p", p + "%");
 }
 
 function render(s) {
@@ -42,6 +96,7 @@ function render(s) {
   document.querySelectorAll(".presets button").forEach((b) => b.classList.toggle("active", +b.dataset.v === s.volume));
   document.querySelectorAll("#night button").forEach((b) => b.classList.toggle("active", +b.dataset.n === (s.night || 0)));
   $("reset").hidden = !s.custom;
+  document.querySelectorAll('input[type="range"]').forEach(fill);
   renderStatus();
 }
 
@@ -116,6 +171,7 @@ function set(patch, delay = 0) {
   timer = setTimeout(async () => {
     const p = pending;
     pending = {};
+    if (origin) p.origin = origin;
     render(await VB.updateSite(host, p));
   }, delay);
 }
@@ -124,6 +180,7 @@ async function init() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   tabId = tab?.id ?? null;
   host = VB.hostFromUrl(tab?.url || "");
+  try { origin = /^https?:/.test(tab?.url) ? new URL(tab.url).origin : ""; } catch {}
   if (!host || /^https:\/\/chromewebstore\.google\.com/.test(tab?.url || "")) {
     $("name").textContent = "Geen website";
     $("logo").textContent = "–";
@@ -138,10 +195,14 @@ async function init() {
   renderHeader(tab);
   await refresh();
   await loadStatus();
+  // Status vers opvragen: na wisselen van video (YouTube) kan de opgeslagen status oud zijn.
+  chrome.runtime.sendMessage({ type: "vb-refresh-status", tabId }).catch(() => {});
   requestAnimationFrame(() => document.body.classList.add("ready"));
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "session" && changes["status:" + tabId]) loadStatus();
   });
+
+  document.querySelectorAll('input[type="range"]').forEach((r) => r.addEventListener("input", () => fill(r)));
 
   $("enabled").addEventListener("change", (e) => {
     $("state").textContent = e.target.checked ? "Aan" : "Uit";
@@ -152,6 +213,7 @@ async function init() {
     v = Math.max(0, Math.min(VB.MAX_VOL, +v || 0));
     $("vol-text").textContent = v;
     $("vol").value = v;
+    fill($("vol"));
     // Volume aanpassen zet de booster vanzelf aan op deze site.
     set({ volume: v, enabled: true }, 150);
   };

@@ -36,18 +36,29 @@
     else push();
   });
 
-  document.addEventListener("vb-status", (e) => {
-    let status;
+  let lastStatus = null;
+  function sendStatus() {
+    if (!lastStatus) return;
     try {
-      status = JSON.parse(e.detail);
-    } catch {
-      return;
-    }
-    try {
-      chrome.runtime.sendMessage({ type: "vb-status", status }).catch(() => {});
+      chrome.runtime.sendMessage({ type: "vb-status", status: lastStatus }).catch(() => {});
     } catch {
       // Extensie herladen: negeren.
     }
+  }
+
+  document.addEventListener("vb-status", (e) => {
+    try {
+      lastStatus = JSON.parse(e.detail);
+    } catch {
+      return;
+    }
+    sendStatus();
+  });
+
+  // Het pop-upje vraagt bij openen alle frames om hun status opnieuw te sturen,
+  // zodat hij ook klopt na wisselen van video op sites als YouTube.
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg?.type === "vb-ping") sendStatus();
   });
 
   chrome.storage.onChanged.addListener((changes, area) => {

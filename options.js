@@ -52,20 +52,25 @@ function nightSelect(value, onChange) {
 }
 
 // Logo (badge van de dials, anders favicon, anders letter) + mooie naam + domein.
-function siteCell(host) {
+function siteCell(host, origin) {
   const info = VB.siteInfo(host);
   const wrap = document.createElement("div");
   wrap.className = "site";
   const logo = document.createElement("div");
   logo.className = "logo";
   logo.textContent = info.name.charAt(0).toUpperCase();
-  const src = info.logo || VB.faviconUrl(host, 32);
-  if (src) {
+  // Eerst het echte favicon (via het adres dat het pop-upje onthield), dan de badge, dan het domein.
+  const sources = [origin && VB.faviconUrl(origin + "/", 32), info.logo, VB.faviconUrl(host, 32)].filter(Boolean);
+  const tryNext = () => {
+    const src = sources.shift();
+    if (!src) return;
     const img = new Image();
     img.alt = "";
     img.onload = () => { logo.textContent = ""; logo.append(img); };
+    img.onerror = tryNext;
     img.src = src;
-  }
+  };
+  tryNext();
   const text = document.createElement("div");
   const n = document.createElement("div");
   n.textContent = info.name;
@@ -89,7 +94,7 @@ function renderSites() {
       saved(VB.saveSite(host, state.sites[host]));
     };
     const tr = document.createElement("tr");
-    const name = siteCell(host);
+    const name = siteCell(host, s.origin);
     const del = document.createElement("button");
     del.className = "danger";
     del.textContent = "Wissen";
