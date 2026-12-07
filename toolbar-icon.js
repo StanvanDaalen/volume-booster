@@ -22,8 +22,56 @@
     g.closePath();
   }
 
-  // opts: { size, text (bijv. "250") of null, level 0..1 (balk), on (helder of gedimd) }
-  function draw(g, { size, text = null, level = null, on = true }) {
+  // 4x7 pixelcijfers voor het 16px-icoon (schermen op 100%): blijven scherp, waar een
+  // gewoon lettertype op die grootte wazig wordt.
+  const DIGITS = {
+    0: ["0110", "1001", "1001", "1001", "1001", "1001", "0110"],
+    1: ["0010", "0110", "0010", "0010", "0010", "0010", "0111"],
+    2: ["0110", "1001", "0001", "0010", "0100", "1000", "1111"],
+    3: ["1110", "0001", "0001", "0110", "0001", "0001", "1110"],
+    4: ["0010", "0110", "1010", "1010", "1111", "0010", "0010"],
+    5: ["1111", "1000", "1110", "0001", "0001", "1001", "0110"],
+    6: ["0110", "1000", "1000", "1110", "1001", "1001", "0110"],
+    7: ["1111", "0001", "0010", "0010", "0100", "0100", "0100"],
+    8: ["0110", "1001", "1001", "0110", "1001", "1001", "0110"],
+    9: ["0110", "1001", "1001", "0111", "0001", "0001", "0110"],
+  };
+
+  // Het 16px-icoon met percentage: vakje met kader, pixelcijfers, balkje in de sitekleur.
+  function drawSmall(g, { text, level, on, color }) {
+    g.clearRect(0, 0, 16, 16);
+    g.beginPath();
+    if (g.roundRect) g.roundRect(0.5, 0.5, 15, 15, 3);
+    else roundRect(g, 0.5, 0.5, 15, 15, 3);
+    g.fillStyle = "#101010";
+    g.fill();
+    g.lineWidth = 1;
+    g.strokeStyle = on ? "rgba(255,255,255,0.55)" : "rgba(255,255,255,0.25)";
+    g.stroke();
+
+    const digits = String(text).replace(/\D/g, "").slice(0, 3);
+    const w = digits.length * 5 - 1;
+    let x = Math.floor((16 - w) / 2);
+    g.fillStyle = on ? "#FFFFFF" : "#8C8C8C";
+    for (const ch of digits) {
+      DIGITS[ch].forEach((row, y) => {
+        for (let i = 0; i < 4; i++) if (row[i] === "1") g.fillRect(x + i, 2 + y, 1, 1);
+      });
+      x += 5;
+    }
+
+    if (level != null) {
+      g.fillStyle = "#5A5A5A";
+      g.fillRect(2, 12, 12, 2);
+      g.fillStyle = on ? color || "#FFFFFF" : "#555555";
+      g.fillRect(2, 12, Math.max(2, Math.round(12 * Math.max(0, Math.min(1, level)))), 2);
+    }
+  }
+
+  // opts: { size, text (bijv. "250") of null, level 0..1 (balk), on (helder of gedimd),
+  //         color (kleur van het gevulde balkje, bijv. de merkkleur van de site) }
+  function draw(g, { size, text = null, level = null, on = true, color = null }) {
+    if (size <= 16 && text) return drawSmall(g, { text, level, on, color });
     const s = size;
     const k = s / 32; // alles is ontworpen op 32 px
     g.clearRect(0, 0, s, s);
@@ -32,7 +80,7 @@
     roundRect(g, 0.75 * k, 0.75 * k, s - 1.5 * k, s - 1.5 * k, 7 * k);
     g.fillStyle = "#101010";
     g.fill();
-    if (s >= 32) {
+    {
       g.lineWidth = Math.max(1, 1.25 * k);
       g.strokeStyle = on ? "rgba(255,255,255,0.47)" : "rgba(255,255,255,0.18)";
       g.stroke();
@@ -106,7 +154,7 @@
       g.fill();
       const fw = Math.max(barH, w * Math.max(0, Math.min(1, level)));
       roundRect(g, x, barY, fw, barH, barH / 2);
-      g.fillStyle = on ? "#FFFFFF" : "#555555";
+      g.fillStyle = on ? color || "#FFFFFF" : "#555555";
       g.fill();
     }
   }
