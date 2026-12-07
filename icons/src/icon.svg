@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
+  <!-- Tegel in de stijl van de Stream Deck-plugins: donker, afgerond, accentboog rechtsboven -->
+  <rect x="1" y="1" width="142" height="142" rx="18" fill="#15151E" stroke="#38383F" stroke-width="1.5"/>
+  <path d="M62 1.75 H124 A18.25 18.25 0 0 1 142.25 20 V82" fill="none" stroke="#FF7A1A" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Speaker + golven, als geheel gecentreerd op (72,72) -->
+  <g transform="translate(72 72) scale(1.18) translate(-31.45 0)">
+    <path d="M0 -9 Q0 -12 3 -12 H14 L30 -26 Q32 -27.5 32 -25 V25 Q32 27.5 30 26 L14 12 H3 Q0 12 0 9 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M44.9 -10.9 A15.4 15.4 0 0 1 44.9 10.9" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
+    <path d="M53.4 -19.4 A27.4 27.4 0 0 1 53.4 19.4" fill="none" stroke="#FF7A1A" stroke-width="7" stroke-linecap="round"/>
+  </g>
+</svg>
