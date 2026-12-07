@@ -16,6 +16,7 @@ Chrome-extensie met volume tot 600% en automatisch toegepaste instellingen per w
 
 ## Wijzigingen
 
+- **1.1.1** – nieuw icoon in Stream Deck-stijl (speaker gecentreerd).
 - **1.1.0** – nachtmodus, status in het pop-upje, opslag per website (met automatische migratie).
 - **1.0.0** – eerste versie.
 
