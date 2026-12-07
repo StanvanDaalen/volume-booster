@@ -4,75 +4,118 @@
   <meta charset="utf-8">
   <link rel="stylesheet" href="style.css">
   <style>
-    body { width: 320px; padding: 12px; display: grid; gap: 10px; }
-    .big { font-size: 34px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
-    .presets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
-    .presets button { padding: 5px 0; }
-    .slider-label { display: flex; justify-content: space-between; margin-top: 8px; }
-    #disabled-note { display: none; }
+    body { width: 330px; padding: 12px; display: grid; gap: 10px; }
+
+    /* Kopregel: naam + status links, duidelijke aan/uit rechts */
+    header { display: flex; align-items: center; gap: 10px; padding: 0 2px; }
+    header .titles { flex: 1; min-width: 0; }
+    header .logo {
+      width: 34px; height: 34px; border-radius: 9px; flex: none; overflow: hidden;
+      background: #101010; border: 1.5px solid rgba(255, 255, 255, .12);
+      display: grid; place-items: center; font-weight: 700; font-size: 15px;
+    }
+    header .logo img { width: 22px; height: 22px; display: block; }
+    header h1 { font-size: 16px; }
+    header .status { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    header h1, header .status-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    header .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: #555; }
+    body.active header .dot { background: var(--ok); }
+    body.warn header .dot { background: var(--warn); }
+    .power { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 12px; }
+    .power .state { min-width: 22px; text-align: right; color: var(--muted); }
+    body:not(.off) .power .state { color: var(--accent); }
+
+    /* Kaarten met het dunne lijntje van de dials */
+    .card { background: #101010; border: 1.5px solid rgba(255, 255, 255, .12); border-radius: 12px; padding: 10px 12px; }
+    #controls { display: grid; gap: 10px; }
+
+    .vol-head { display: flex; align-items: baseline; justify-content: space-between; }
+    .vol-head .pct { font-size: 22px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-top: 6px; }
+    .presets button { padding: 4px 0; font-variant-numeric: tabular-nums; }
+
+    .field + .field { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .07); }
+    .label { display: flex; justify-content: space-between; align-items: center; gap: 8px; white-space: nowrap; }
+    .label .muted { font-size: 12px; font-variant-numeric: tabular-nums; }
+    input[type="range"] { margin: 4px 0 0; }
+    .seg { margin-top: 6px; }
+    .seg button { padding: 4px 0; }
+
     body.off #controls { opacity: .45; }
-    body.off #disabled-note { display: block; }
-    .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 4px; }
-    .seg button { padding: 5px 0; }
-    #status { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; }
-    #status .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex: none; background: var(--muted); }
-    #status.ok .dot { background: #2fb344; }
-    #status.warn .dot { background: #f2b01e; }
+
+    footer { display: flex; gap: 8px; }
+    footer #options { flex: 1; }
+    footer button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+    footer svg { width: 14px; height: 14px; flex: none; }
   </style>
 </head>
 <body>
-  <div class="row between">
-    <div>
-      <h1 id="host">…</h1>
-      <div class="muted" id="source"></div>
+  <header>
+    <div class="logo" id="logo"></div>
+    <div class="titles">
+      <h1 id="name">…</h1>
+      <div class="status"><span class="dot"></span><span class="status-text" id="status-text"></span></div>
     </div>
-    <label class="switch" title="Booster aan/uit op deze site">
-      <input type="checkbox" id="enabled"><span></span>
+    <label class="power" title="Booster aan/uit op deze site">
+      <span class="state" id="state">Uit</span>
+      <span class="switch"><input type="checkbox" id="enabled"><span></span></span>
     </label>
-  </div>
+  </header>
 
-  <div class="card muted" id="unsupported" hidden>Op deze pagina kan de extensie niet werken (bijv. chrome:// of de Web Store).</div>
-
-  <div class="card" id="status" hidden><span class="dot"></span><span id="status-text"></span></div>
+  <div class="card muted" id="unsupported" hidden>Op deze pagina werkt de extensie niet (bijv. chrome:// of de Web Store).</div>
 
   <div id="controls">
-    <div class="card">
-      <div class="row between">
-        <div class="big"><span id="vol-text">100</span>%</div>
-        <input type="number" id="vol-num" min="0" max="600" step="5">
-      </div>
-      <input type="range" id="vol" min="0" max="600" step="5">
+    <section class="card">
+      <div class="vol-head"><span>Volume</span><span class="pct"><span id="vol-text">100</span>%</span></div>
+      <input type="range" id="vol" min="0" max="600" step="5" aria-label="Volume">
       <div class="presets">
         <button data-v="100">100</button>
-        <button data-v="150">150</button>
         <button data-v="200">200</button>
         <button data-v="300">300</button>
         <button data-v="400">400</button>
+        <button data-v="500">500</button>
+        <button data-v="600">600</button>
       </div>
-      <div class="muted" id="disabled-note" style="margin-top:8px">Booster staat uit op deze site — zet de schakelaar aan.</div>
-    </div>
+    </section>
 
-    <div class="card">
-      <div class="slider-label"><span>Bas</span><span class="muted" id="bass-text"></span></div>
-      <input type="range" id="bass" min="-10" max="15" step="1">
-      <div class="slider-label"><span>Stem / dialoog</span><span class="muted" id="voice-text"></span></div>
-      <input type="range" id="voice" min="0" max="12" step="1">
-      <div class="slider-label" title="Maakt zachte dialoog luider en harde explosies zachter"><span>Nachtmodus</span><span class="muted">zacht ↑ · hard ↓</span></div>
-      <div class="seg" id="night">
-        <button data-n="0">Uit</button>
-        <button data-n="1">Licht</button>
-        <button data-n="2">Sterk</button>
+    <section class="card">
+      <div class="field">
+        <div class="label"><span>Bas</span><span class="muted" id="bass-text"></span></div>
+        <input type="range" id="bass" min="-10" max="15" step="1" aria-label="Bas">
       </div>
-      <label class="row" style="margin-top:8px">
-        <input type="checkbox" id="limiter"> Limiter (voorkomt kraken bij hoog volume)
-      </label>
-    </div>
+      <div class="field">
+        <div class="label"><span>Stem &amp; dialoog</span><span class="muted" id="voice-text"></span></div>
+        <input type="range" id="voice" min="0" max="12" step="1" aria-label="Stem en dialoog">
+      </div>
+      <div class="field">
+        <div class="label" title="Maakt zachte dialoog luider en harde scènes zachter. Gaat alleen aan als je hem zelf kiest.">
+          <span>Nachtmodus</span><span class="muted">zacht ↑ · hard ↓</span>
+        </div>
+        <div class="seg" id="night">
+          <button data-n="0">Uit</button>
+          <button data-n="1">Licht</button>
+          <button data-n="2">Sterk</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="label" title="Vangt pieken op zodat het bij hoog volume niet kraakt">
+          <span>Limiter <span class="muted">· tegen kraken</span></span>
+          <label class="switch small"><input type="checkbox" id="limiter"><span></span></label>
+        </div>
+      </div>
+    </section>
   </div>
 
-  <div class="row between">
-    <button class="link" id="reset">Site-instellingen wissen</button>
-    <button class="link" id="options">Alle sites &amp; modus →</button>
-  </div>
+  <footer>
+    <button id="reset" title="Eigen instellingen van deze site wissen">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9"/><path d="M2.5 2.5v3h3"/></svg>
+      Resetten
+    </button>
+    <button id="options">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 4.5h7M12.5 4.5h1M2.5 11.5h1M6.5 11.5h7"/><circle cx="11" cy="4.5" r="1.5"/><circle cx="5" cy="11.5" r="1.5"/></svg>
+      Alle sites &amp; modus
+    </button>
+  </footer>
 
   <script src="settings.js"></script>
   <script src="popup.js"></script>

@@ -102,12 +102,69 @@
   }
 
   // De instellingen die écht gelden voor een site.
+  // Nachtmodus gaat nooit vanzelf aan: alleen als je hem voor die site zelf kiest.
   function effective(state, host) {
     const site = state.sites[host];
     if (site) {
-      return { ...state.defaults, ...site, enabled: site.enabled !== false, custom: true };
+      return { ...state.defaults, ...site, night: site.night || 0, enabled: site.enabled !== false, custom: true };
     }
-    return { ...state.defaults, enabled: state.mode === "all", custom: false };
+    return { ...state.defaults, night: 0, enabled: state.mode === "all", custom: false };
+  }
+
+  // Bekende sites: mooie naam, logo (dezelfde badges als de Stream Deck-dials) en merkkleur
+  // voor de gloed. Subdomeinen tellen mee (apps.disneyplus.com → Disney+).
+  const KNOWN = {
+    "disneyplus.com": ["Disney+", "disney", "#0063E5"],
+    "netflix.com": ["Netflix", "netflix", "#E50914"],
+    "youtube.com": ["YouTube", "youtube", "#FF0000"],
+    "music.youtube.com": ["YouTube Music", "youtube", "#FF0000"],
+    "primevideo.com": ["Prime Video", "prime", "#00A8E1"],
+    "max.com": ["Max", "hbomax", "#002BE7"],
+    "hbomax.com": ["HBO Max", "hbomax", "#7B2FF7"],
+    "tv.apple.com": ["Apple TV+", "appletv", "#FFFFFF"],
+    "open.spotify.com": ["Spotify", "spotify", "#1ED760"],
+    "videoland.com": ["Videoland", "videoland", "#E4002B"],
+    "viaplay.com": ["Viaplay", "viaplay", "#FF0064"],
+    "viaplay.nl": ["Viaplay", "viaplay", "#FF0064"],
+    "skyshowtime.com": ["SkyShowtime", "skyshowtime", "#6B3DF5"],
+    "paramountplus.com": ["Paramount+", "paramount", "#0064FF"],
+    "f1tv.formula1.com": ["F1 TV", "f1tv", "#E10600"],
+    "ziggogo.tv": ["Ziggo GO", "ziggo", "#F48C00"],
+    "tv.kpn.com": ["KPN TV+", "kpn", "#00C300"],
+    "odido.nl": ["Odido", "odido", "#2E5BFF"],
+    "espn.com": ["ESPN", "espn", "#D50A0A"],
+    "npostart.nl": ["NPO Start", "", "#FF6D00"],
+    "npo.nl": ["NPO", "", "#FF6D00"],
+    "twitch.tv": ["Twitch", "", "#9146FF"],
+    "kijk.nl": ["KIJK", "", "#FFD200"],
+    "rtlplus.nl": ["RTL+", "", "#FA0A28"],
+    "soundcloud.com": ["SoundCloud", "", "#FF5500"],
+    "vimeo.com": ["Vimeo", "", "#1AB7EA"],
+    "dazn.com": ["DAZN", "", "#F7FF1A"],
+    "crunchyroll.com": ["Crunchyroll", "", "#F47521"],
+  };
+
+  function siteInfo(host) {
+    for (let h = host; h; h = h.includes(".") ? h.slice(h.indexOf(".") + 1) : "") {
+      const k = KNOWN[h];
+      if (k && h.includes(".")) return { name: k[0], logo: k[1] ? `images/sites/${k[1]}.svg` : "", color: k[2] };
+    }
+    const parts = host.split(".");
+    const main = parts.length > 1 ? parts[parts.length - 2] : parts[0];
+    return { name: main ? main.charAt(0).toUpperCase() + main.slice(1) : host, logo: "", color: "" };
+  }
+
+  function siteName(host) {
+    return siteInfo(host).name;
+  }
+
+  // Favicon via Chrome's eigen cache (permissie "favicon"); werkt voor sites die je al eens bezocht.
+  function faviconUrl(host, size = 32) {
+    if (!host || host === "lokale-bestanden" || typeof chrome === "undefined" || !chrome.runtime?.getURL) return "";
+    const u = new URL(chrome.runtime.getURL("/_favicon/"));
+    u.searchParams.set("pageUrl", "https://" + host + "/");
+    u.searchParams.set("size", String(size));
+    return u.toString();
   }
 
   async function updateSite(host, patch) {
@@ -125,7 +182,7 @@
 
   root.VB = {
     DEFAULT_SOUND, DEFAULT_STATE, MIN_VOL, MAX_VOL,
-    normalizeHost, hostFromUrl, clampSound, isSettingsChange,
+    normalizeHost, hostFromUrl, clampSound, isSettingsChange, siteInfo, siteName, faviconUrl,
     load, migrate, save, saveConfig, saveSite, effective, updateSite, removeSite,
   };
 })(typeof self !== "undefined" ? self : window);

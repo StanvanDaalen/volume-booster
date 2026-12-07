@@ -36,7 +36,11 @@ function checkbox(checked, onChange) {
   i.type = "checkbox";
   i.checked = checked;
   i.addEventListener("change", () => onChange(i.checked));
-  return i;
+  // Zelfde schakelaartje als in het pop-upje
+  const sw = document.createElement("label");
+  sw.className = "switch small";
+  sw.append(i, document.createElement("span"));
+  return sw;
 }
 
 function nightSelect(value, onChange) {
@@ -45,6 +49,32 @@ function nightSelect(value, onChange) {
   sel.value = String(value || 0);
   sel.addEventListener("change", () => onChange(+sel.value));
   return sel;
+}
+
+// Logo (badge van de dials, anders favicon, anders letter) + mooie naam + domein.
+function siteCell(host) {
+  const info = VB.siteInfo(host);
+  const wrap = document.createElement("div");
+  wrap.className = "site";
+  const logo = document.createElement("div");
+  logo.className = "logo";
+  logo.textContent = info.name.charAt(0).toUpperCase();
+  const src = info.logo || VB.faviconUrl(host, 32);
+  if (src) {
+    const img = new Image();
+    img.alt = "";
+    img.onload = () => { logo.textContent = ""; logo.append(img); };
+    img.src = src;
+  }
+  const text = document.createElement("div");
+  const n = document.createElement("div");
+  n.textContent = info.name;
+  const h = document.createElement("div");
+  h.className = "host muted";
+  h.textContent = host;
+  text.append(n, h);
+  wrap.append(logo, text);
+  return wrap;
 }
 
 function renderSites() {
@@ -59,8 +89,7 @@ function renderSites() {
       saved(VB.saveSite(host, state.sites[host]));
     };
     const tr = document.createElement("tr");
-    const name = document.createElement("span");
-    name.textContent = host;
+    const name = siteCell(host);
     const del = document.createElement("button");
     del.className = "danger";
     del.textContent = "Wissen";
@@ -88,7 +117,6 @@ function renderAll() {
   $("d-volume").value = state.defaults.volume;
   $("d-bass").value = state.defaults.bass;
   $("d-voice").value = state.defaults.voice;
-  $("d-night").value = String(state.defaults.night || 0);
   $("d-limiter").checked = state.defaults.limiter;
   renderSites();
 }
@@ -96,6 +124,7 @@ function renderAll() {
 async function init() {
   state = await VB.load();
   renderAll();
+  requestAnimationFrame(() => document.body.classList.add("ready"));
 
   const saveConfig = () => saved(VB.saveConfig(state));
 
@@ -111,7 +140,6 @@ async function init() {
   defaultField("d-volume", "volume", 0, 600);
   defaultField("d-bass", "bass", -10, 15);
   defaultField("d-voice", "voice", 0, 12);
-  defaultField("d-night", "night", 0, 2);
   $("d-limiter").addEventListener("change", (e) => { state.defaults.limiter = e.target.checked; saveConfig(); });
 
   $("add-form").addEventListener("submit", (e) => {
@@ -122,7 +150,7 @@ async function init() {
     const host = VB.hostFromUrl(raw);
     if (!host) return;
     if (!state.sites[host]) {
-      state.sites[host] = { ...state.defaults, enabled: true };
+      state.sites[host] = { ...state.defaults, night: 0, enabled: true };
       saved(VB.saveSite(host, state.sites[host]));
     }
     $("add-host").value = "";

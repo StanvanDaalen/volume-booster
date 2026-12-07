@@ -1,19 +1,30 @@
-// Achtergrond: badge per tab (volume %), sneltoetsen, opslag-migratie en
-// het verzamelen van de status (gevonden/versterkte media) per tab.
-importScripts("settings.js");
+// Achtergrond: werkbalk-icoon per tab (percentage in het icoon zelf), sneltoetsen,
+// opslag-migratie en het verzamelen van de status (gevonden/versterkte media) per tab.
+importScripts("settings.js", "toolbar-icon.js");
+
+const iconCache = new Map();
+function iconFor(opts) {
+  const key = JSON.stringify(opts);
+  if (!iconCache.has(key)) {
+    iconCache.set(key, { 16: ToolbarIcon.imageData(16, opts), 32: ToolbarIcon.imageData(32, opts) });
+  }
+  return iconCache.get(key);
+}
 
 async function refreshBadge(tab) {
   if (!tab || tab.id == null) return;
   const host = VB.hostFromUrl(tab.url || "");
-  if (!host) {
-    await chrome.action.setBadgeText({ tabId: tab.id, text: "" });
-    return;
-  }
-  const s = VB.effective(await VB.load(), host);
-  const text = s.enabled ? String(s.volume) : "";
-  const color = s.volume > 100 ? "#d9480f" : "#1971c2";
-  await chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color });
-  await chrome.action.setBadgeText({ tabId: tab.id, text });
+  const s = host ? VB.effective(await VB.load(), host) : null;
+  // Aan: het percentage groot in het icoon. Uit of geen website: speaker, gedimd.
+  const opts = s?.enabled
+    ? { text: String(s.volume), level: s.volume / VB.MAX_VOL, on: true }
+    : { text: null, level: null, on: false };
+  await chrome.action.setBadgeText({ tabId: tab.id, text: "" });
+  await chrome.action.setIcon({ tabId: tab.id, imageData: iconFor(opts) });
+  await chrome.action.setTitle({
+    tabId: tab.id,
+    title: s?.enabled ? `Mijn Volume Booster · ${VB.siteName(host)} op ${s.volume}%` : "Mijn Volume Booster",
+  });
 }
 
 async function refreshAllBadges() {
@@ -25,9 +36,10 @@ chrome.runtime.onInstalled.addListener(async () => {
   await VB.migrate();
   const { cfg } = await chrome.storage.sync.get("cfg");
   if (!cfg) {
-    // Eerste installatie: alleen aan op sites die je zelf aanzet. Disney+ staat er alvast in.
+    // Eerste installatie: alleen aan op sites die je zelf aanzet. Disney+ staat er alvast in
+    // (zonder nachtmodus: die zet je altijd zelf aan).
     const state = structuredClone(VB.DEFAULT_STATE);
-    state.sites["disneyplus.com"] = { ...VB.DEFAULT_SOUND, enabled: true, volume: 250, voice: 4, night: 1 };
+    state.sites["disneyplus.com"] = { ...VB.DEFAULT_SOUND, enabled: true, volume: 250, voice: 4 };
     await VB.save(state);
   }
   refreshAllBadges();
