@@ -112,7 +112,9 @@
 
     // Alleen opnieuw verbinden als de opbouw van de keten echt verandert.
     const useNight = !!preset;
-    const useLimiter = on && s.limiter !== false;
+    // Limiter: "auto" alleen boven 150% (daar kan het gaan kraken), "on" altijd, "off" nooit.
+    const lim = s.limiter === false || s.limiter === "off" ? "off" : s.limiter === "on" ? "on" : "auto";
+    const useLimiter = on && (lim === "on" || (lim === "auto" && s.volume > 150));
     const wiring = `${useNight}|${useLimiter}`;
     if (chain.wiring === wiring) return;
     for (const n of [chain.voice, chain.night, chain.gain, chain.limiter]) n.disconnect();

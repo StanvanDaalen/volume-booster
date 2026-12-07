@@ -7,7 +7,21 @@
 // Versie 1.0 bewaarde alles onder één sleutel "vb"; migrate() zet dat om.
 
 (function (root) {
-  const DEFAULT_SOUND = { volume: 100, bass: 0, voice: 0, night: 0, limiter: true };
+  // limiter: "auto" = alleen boven LIMIT_FROM %, "on" = altijd, "off" = nooit.
+  const DEFAULT_SOUND = { volume: 100, bass: 0, voice: 0, night: 0, limiter: "auto" };
+  const LIMIT_FROM = 150;
+
+  // Oude opslag had true/false; true was de oude standaard en wordt "auto".
+  function normLimiter(v) {
+    if (v === false || v === "off") return "off";
+    if (v === "on") return "on";
+    return "auto";
+  }
+
+  function limiterActive(s) {
+    const l = normLimiter(s.limiter);
+    return l === "on" || (l === "auto" && s.volume > LIMIT_FROM);
+  }
   const DEFAULT_STATE = { mode: "listed", defaults: { ...DEFAULT_SOUND }, sites: {} };
 
   const MIN_VOL = 0;
@@ -40,7 +54,7 @@
       bass: n(s.bass, -10, 15, 0),
       voice: n(s.voice, 0, 12, 0),
       night: n(s.night, 0, 2, 0),
-      limiter: s.limiter !== false,
+      limiter: normLimiter(s.limiter),
     };
   }
 
@@ -106,9 +120,10 @@
   function effective(state, host) {
     const site = state.sites[host];
     if (site) {
-      return { ...state.defaults, ...site, night: site.night || 0, enabled: site.enabled !== false, custom: true };
+      const s = { ...state.defaults, ...site, night: site.night || 0, enabled: site.enabled !== false, custom: true };
+      return { ...s, limiter: normLimiter(s.limiter) };
     }
-    return { ...state.defaults, night: 0, enabled: state.mode === "all", custom: false };
+    return { ...state.defaults, limiter: normLimiter(state.defaults.limiter), night: 0, enabled: state.mode === "all", custom: false };
   }
 
   // Bekende sites: mooie naam, logo (dezelfde badges als de Stream Deck-dials) en merkkleur
@@ -184,7 +199,7 @@
   }
 
   root.VB = {
-    DEFAULT_SOUND, DEFAULT_STATE, MIN_VOL, MAX_VOL,
+    DEFAULT_SOUND, DEFAULT_STATE, MIN_VOL, MAX_VOL, LIMIT_FROM, normLimiter, limiterActive,
     normalizeHost, hostFromUrl, clampSound, isSettingsChange, siteInfo, siteName, faviconUrl,
     load, migrate, save, saveConfig, saveSite, effective, updateSite, removeSite,
   };

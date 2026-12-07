@@ -92,7 +92,8 @@ function render(s) {
   $("bass-text").textContent = (s.bass > 0 ? "+" : "") + s.bass + " dB";
   $("voice").value = s.voice;
   $("voice-text").textContent = "+" + s.voice + " dB";
-  $("limiter").checked = s.limiter;
+  document.querySelectorAll("#limiter button").forEach((b) => b.classList.toggle("active", b.dataset.l === s.limiter));
+  $("limiter-text").textContent = s.limiter === "auto" ? (VB.limiterActive(s) ? "nu actief" : `boven ${VB.LIMIT_FROM}%`) : "";
   document.querySelectorAll(".presets button").forEach((b) => b.classList.toggle("active", +b.dataset.v === s.volume));
   document.querySelectorAll("#night button").forEach((b) => b.classList.toggle("active", +b.dataset.n === (s.night || 0)));
   $("reset").hidden = !s.custom;
@@ -230,7 +231,8 @@ async function init() {
   });
   document.querySelectorAll("#night button").forEach((b) =>
     b.addEventListener("click", () => set({ night: +b.dataset.n })));
-  $("limiter").addEventListener("change", (e) => set({ limiter: e.target.checked }));
+  document.querySelectorAll("#limiter button").forEach((b) =>
+    b.addEventListener("click", () => set({ limiter: b.dataset.l })));
 
   $("reset").addEventListener("click", async () => {
     await VB.removeSite(host);

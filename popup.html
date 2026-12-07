@@ -98,9 +98,13 @@
         </div>
       </div>
       <div class="field">
-        <div class="label" title="Vangt pieken op zodat het bij hoog volume niet kraakt">
-          <span>Limiter <span class="muted">· tegen kraken</span></span>
-          <label class="switch small"><input type="checkbox" id="limiter"><span></span></label>
+        <div class="label" title="Vangt pieken op zodat het bij hoog volume niet kraakt. Auto: alleen boven 150%.">
+          <span>Limiter <span class="muted">· tegen kraken</span></span><span class="muted" id="limiter-text"></span>
+        </div>
+        <div class="seg" id="limiter">
+          <button data-l="off">Uit</button>
+          <button data-l="auto">Auto</button>
+          <button data-l="on">Aan</button>
         </div>
       </div>
     </section>

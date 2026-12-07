@@ -43,6 +43,14 @@ function checkbox(checked, onChange) {
   return sw;
 }
 
+function limiterSelect(value, onChange) {
+  const sel = document.createElement("select");
+  [["off", "Uit"], ["auto", "Auto"], ["on", "Aan"]].forEach(([v, label]) => sel.add(new Option(label, v)));
+  sel.value = VB.normLimiter(value);
+  sel.addEventListener("change", () => onChange(sel.value));
+  return sel;
+}
+
 function nightSelect(value, onChange) {
   const sel = document.createElement("select");
   [["0", "Uit"], ["1", "Licht"], ["2", "Sterk"]].forEach(([v, label]) => sel.add(new Option(label, v)));
@@ -110,7 +118,7 @@ function renderSites() {
       cell(numInput(s.bass, -10, 15, 1, (v) => upd({ bass: v }))),
       cell(numInput(s.voice, 0, 12, 1, (v) => upd({ voice: v }))),
       cell(nightSelect(s.night, (v) => upd({ night: v }))),
-      cell(checkbox(s.limiter !== false, (v) => upd({ limiter: v }))),
+      cell(limiterSelect(s.limiter, (v) => upd({ limiter: v }))),
       cell(del),
     );
     tbody.append(tr);
@@ -122,7 +130,7 @@ function renderAll() {
   $("d-volume").value = state.defaults.volume;
   $("d-bass").value = state.defaults.bass;
   $("d-voice").value = state.defaults.voice;
-  $("d-limiter").checked = state.defaults.limiter;
+  $("d-limiter").value = VB.normLimiter(state.defaults.limiter);
   renderSites();
 }
 
@@ -145,7 +153,7 @@ async function init() {
   defaultField("d-volume", "volume", 0, 600);
   defaultField("d-bass", "bass", -10, 15);
   defaultField("d-voice", "voice", 0, 12);
-  $("d-limiter").addEventListener("change", (e) => { state.defaults.limiter = e.target.checked; saveConfig(); });
+  $("d-limiter").addEventListener("change", (e) => { state.defaults.limiter = e.target.value; saveConfig(); });
 
   $("add-form").addEventListener("submit", (e) => {
     e.preventDefault();

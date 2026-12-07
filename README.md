@@ -5,7 +5,7 @@ Chrome-extensie met volume tot 600% en automatisch toegepaste instellingen per w
 ## Functies
 
 - Volume van 0 tot 600%, met snelknoppen voor 100/150/200/300/400%.
-- Basregeling (-10 tot +15 dB), stem/dialoog (+0 tot +12 dB) en een inschakelbare limiter.
+- Basregeling (-10 tot +15 dB), stem/dialoog (+0 tot +12 dB) en een limiter tegen kraken met drie standen: Uit, Auto (standaard: alleen boven 150%) en Aan.
 - **Nachtmodus** (uit/licht/sterk, alleen als je hem zelf per site kiest): compressie die zachte dialoog luider en harde scènes zachter maakt. Handig bij films met een groot verschil tussen zacht en hard, zoals op Disney+.
 - **Status in het pop-upje**: laat zien hoeveel video/audio op de pagina gevonden en versterkt is, wat is overgeslagen (en waarom), en of je eerst in de pagina moet klikken.
 - Per website aan/uit en eigen geluidsinstellingen.
@@ -16,6 +16,7 @@ Chrome-extensie met volume tot 600% en automatisch toegepaste instellingen per w
 
 ## Wijzigingen
 
+- **1.2.1** – limiter met drie standen (Uit / Auto / Aan); standaard Auto, dus uit tot en met 150%.
 - **1.2.0** – compacter pop-upje zonder scrollen (sitelogo, naam en aan/uit op één regel; snelknoppen 100–600%); kaarten in de stijl van de Stream Deck-dials; percentage in het werkbalk-icoon in plaats van een badge; nachtmodus nooit meer automatisch aan.
 - **1.1.1** – nieuw icoon in Stream Deck-stijl (speaker gecentreerd).
 - **1.1.0** – nachtmodus, status in het pop-upje, opslag per website (met automatische migratie).
@@ -34,7 +35,7 @@ Bewaar de map zolang de extensie is geïnstalleerd. Na een code-update klik je o
 
 De extensie verwerkt HTML-audio/video via de Web Audio API. Er wordt geen tabbladopname gebruikt. Daardoor zijn automatisch toegepaste site-instellingen mogelijk, maar niet iedere mediabron kan worden versterkt. Herkende cross-origin bronnen zonder CORS worden overgeslagen; een reeds aangesloten element dat later een andere bron krijgt wordt niet opnieuw gecontroleerd. Het werkbalk-icoon toont het ingestelde percentage; of audio echt wordt verwerkt zie je in de status in het pop-upje.
 
-Instellingen gelden per hostname; `www.` wordt genegeerd. Andere subdomeinen zijn aparte websites. De limiter vermindert pieken, maar garandeert geen vervormingsvrij geluid. Bij 100% en zonder bas-, stem- of nachtmodusaanpassing wordt een nieuw media-element niet aangesloten, ook als de limiter aanstaat.
+Instellingen gelden per hostname; `www.` wordt genegeerd. Andere subdomeinen zijn aparte websites. De limiter vermindert pieken, maar garandeert geen vervormingsvrij geluid. Bij 100% en zonder bas-, stem- of nachtmodusaanpassing wordt een nieuw media-element niet aangesloten, ook als de limiter op Aan staat.
 
 Export/import, een overzicht van spelende tabbladen en een handmatige tab-capture-fallback zijn niet inbegrepen. Elke site heeft een eigen storage.sync-item (Chrome staat maximaal 512 items toe). Instellingen uit versie 1.0 worden bij de update automatisch omgezet.
 
